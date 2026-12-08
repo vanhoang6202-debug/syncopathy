@@ -9,7 +9,7 @@ import 'package:signals/signals_flutter.dart';
 import 'package:syncopathy/generated/constants.pb.dart';
 import 'package:syncopathy/generated/handy_rpc.pb.dart';
 import 'package:syncopathy/generated/messages.pb.dart';
-import 'package:syncopathy/helper/debouncer.dart';
+import 'package:syncopathy/helper/throttler.dart';
 import 'package:syncopathy/helper/effect_dispose_mixin.dart';
 import 'package:syncopathy/logging.dart';
 import 'package:syncopathy/model/json/funscript_json.dart';
@@ -171,7 +171,7 @@ class HandyBle with EffectDispose implements IHspCommands {
   late final StreamSubscription _serializeSubscription;
   final ProtobufWorker _worker = ProtobufWorker();
 
-  final _applyStrokeRangeDebouncer = Debouncer(milliseconds: 500);
+  final _applyStrokeRangeThrottler = Throttler(milliseconds: 120);
   int estimatedAverageOffset = 0;
 
   HandyBle(this._device, this._strokeRangeMin, this._strokeRangeMax) {
@@ -189,7 +189,7 @@ class HandyBle with EffectDispose implements IHspCommands {
       effect(() {
         final min = _strokeRangeMin.value;
         final max = _strokeRangeMax.value;
-        _applyStrokeRangeDebouncer.run(() {
+        _applyStrokeRangeThrottler.run(() {
           sliderStrokeSet(min, max);
         });
       }),
@@ -368,6 +368,7 @@ class HandyBle with EffectDispose implements IHspCommands {
 
   Future<void> dispose() async {
     effectDispose();
+    _applyStrokeRangeThrottler.dispose();
     _batteryPolling?.cancel();
     try {
       await _device.rx.notifications.unsubscribe();
