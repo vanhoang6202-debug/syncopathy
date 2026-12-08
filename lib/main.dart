@@ -10,6 +10,7 @@ import 'package:syncopathy/heresphere/heresphere_controller.dart';
 import 'package:syncopathy/heresphere/heresphere_media_resolver.dart';
 import 'package:syncopathy/heresphere/media_library_source.dart';
 import 'package:syncopathy/ioc.dart';
+import 'package:syncopathy/local_api_server.dart';
 import 'package:syncopathy/logging.dart';
 import 'package:syncopathy/media_library/media_badge.dart';
 import 'package:syncopathy/media_library/media_manager.dart';
