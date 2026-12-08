@@ -83,6 +83,33 @@ Future<Widget> _initializeAppAndRun({required bool simple}) async {
     batteryModel,
   );
 
+  if (!kIsWeb && !getIt.isRegistered<LocalControlServer>()) {
+    final localControl = LocalControlServer(
+      onSetStrokeRange: (minVal, maxVal) {
+        batch(() {
+          settings.min.value = minVal;
+          settings.max.value = maxVal;
+        });
+      },
+      onSetPaused: (paused) {
+        settings.homeDeviceEnabled.value = paused;
+      },
+      onGetStatus: () {
+        final backend = playerModel.playerBackend.value;
+        return {
+          'min': settings.min.value,
+          'max': settings.max.value,
+          'paused': settings.homeDeviceEnabled.value,
+          'connected': backend?.connected.value ?? false,
+          'backend': settings.playerBackendType.value.name,
+          'videoPaused': activeSession.session.value.paused.value,
+        };
+      },
+    );
+    unawaited(localControl.start(port: 12349));
+    getIt.registerSingleton<LocalControlServer>(localControl);
+  }
+
   // Built after the active session, because handing the clock to HereSphere and
   // giving it back is the controller's job. Experimental and inert until the
   // user enables it: constructing it only subscribes it to the settings that
