@@ -186,7 +186,7 @@ class PlayerModel with EffectDispose {
     final invert = _settings.invert.value;
     final intensity = _settings.intensity.value;
     final playbackSpeed = session.playbackSpeed.value;
-    final strokeRange = _settings.minMaxRange.value;
+    final strokeRange = untracked(() => _settings.minMaxRange.value);
     final slewMaxRateOfChange = _settings.slewMaxRateOfChange.value;
     final rdpEpsilon = _settings.rdpEpsilon.value;
     final remapFullRange = _settings.remapFullRange.value;
