@@ -1,0 +1,52 @@
+name: Build Windows (EdgeLoop Mod)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build_windows:
+    runs-on: windows-2025
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze project source
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Create config file
+        shell: bash
+        run: |
+          echo '{ "HANDY_APPLICATION_ID": "${{ secrets.HANDY_APPLICATION_ID }}" }' > config.json
+
+      - name: Build Windows release
+        run: flutter build windows --release --dart-define-from-file=config.json
+
+      - name: Copy helper bat file
+        run: cp "launchSimpleMode.bat" "build/windows/x64/runner/Release/launchSimpleMode.bat"
+
+      - name: Download FFmpeg
+        run: |
+          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-git-essentials.7z" -OutFile "ffmpeg.7z"
+          7z x ffmpeg.7z -o"ffmpeg_extracted"
+          Get-ChildItem -Path "ffmpeg_extracted" -Recurse -Filter "ffmpeg.exe" | Copy-Item -Destination "build/windows/x64/runner/Release/"
+          Get-ChildItem -Path "ffmpeg_extracted" -Recurse -Filter "ffprobe.exe" | Copy-Item -Destination "build/windows/x64/runner/Release/"
+
+      - name: Zip Release
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath syncopathy-edgeloop-windows.zip
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: syncopathy-edgeloop-windows
+          path: syncopathy-edgeloop-windows.zip
